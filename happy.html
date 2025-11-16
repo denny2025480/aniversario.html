@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Aniversário Pai!</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Arial", sans-serif;
+            background: linear-gradient(135deg, #f4f4f4, #580000);
+            color: #333;
+            overflow: hidden;
+            min-height: 100vh;
+        }
+
+        #container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #cake-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            cursor: pointer;
+            transition: all 1.5s ease-in-out;
+            z-index: 30;
+        }
+
+        #instructions {
+            position: fixed;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            animation: pulse 2s infinite;
+            z-index: 100;
+            text-align: center;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: translateX(-50%) scale(1);
+            }
+            50% {
+                transform: translateX(-50%) scale(1.05);
+            }
+            100% {
+                transform: translateX(-50%) scale(1);
+            }
+        }
+
+        #double-click-instruction {
+            position: fixed;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            display: none;
+            animation: pulse 2s infinite;
+            z-index: 100;
+        }
+
+        #letter {
+            position: fixed;
+            width: 50%;
+            max-width: 600px;
+            right: -100%;
+            top: 50%;
+            transform: translateY(-50%) rotate(3deg);
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            transition: all 1s ease-in-out;
+            max-height: 70vh;
+            overflow-y: auto;
+            z-index: 50;
+        }
+
+        #letter h1 {
+            color: #580000;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #letter p {
+            line-height: 1.8;
+            font-size: 18px;
+            text-align: justify;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: none;
+        }
+
+        .balloon {
+            position: absolute;
+            width: 60px;
+            height: 70px;
+            background: radial-gradient(circle at 30% 30%, #ff4081, #c60055);
+            border-radius: 50%;
+            bottom: -100px;
+            animation: floatUp 8s ease-in forwards;
+            z-index: 5;
+        }
+
+        .balloon::before {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 40px;
+            background: #333;
+        }
+
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 30px;
+            background: #333;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(10deg);
+                opacity: 0;
+            }
+        }
+
+        .falling-balloon {
+            position: absolute;
+            width: 50px;
+            height: 60px;
+            border-radius: 50%;
+            top: -100px;
+            animation: fallDown 6s linear forwards;
+            z-index: 5;
+        }
+
+        @keyframes fallDown {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="cake-canvas"></div>
+        <div id="instructions">🎂 Clique para acender as velas! 🎂</div>
+        <div id="double-click-instruction">✨ Clique duas vezes para soprar as velas e ver a mensagem! ✨</div>
+        <canvas id="confetti-canvas"></canvas>
+        <div id="letter">
+            <h1>Feliz Aniversário, Pai!</h1>
+            <p>
+                Feliz aniversário, pai!🎉🥂 Obrigado por ser meu exemplo, meu apoio e meu amigo. 
+                Neste dia especial, quero agradecer por tudo o que você fez e continua fazendo por mim. 
+                Que Deus te abençoe, te proteja, te ilumine em cada passo e encha sua vida de saúde, 
+                amor, alegria e conquistas. Te amo muito! ❤️🥂🎉 +58🥂
+                <br><br>
+                Com todo amor,<br>
+                Seu filho: Denzel Simbine      
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, cake, candles = [], candleLights = [], flames = [];
+        let candlesLit = false;
+        let cakeClicked = false;
+
+        function initCake() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            renderer = new THREE.WebGLRenderer({
+                alpha: true,
+                antialias: true
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById("cake-canvas").appendChild(renderer.domElement);
+            
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 10);
+            scene.add(directionalLight);
+            
+            const cakeGroup = new THREE.Group();
+            
+            // Camada inferior
+            const bottomLayer = new THREE.CylinderGeometry(5, 5, 2, 32);
+            const bottomMaterial = new THREE.MeshPhongMaterial({ color: 0xffb6c1 });
+            const bottomCake = new THREE.Mesh(bottomLayer, bottomMaterial);
+            cakeGroup.add(bottomCake);
+            
+            // Camada do meio
+            const middleLayer = new THREE.CylinderGeometry(4, 4, 2, 32);
+            const middleMaterial = new THREE.MeshPhongMaterial({ color: 0xffc0cb });
+            const middleCake = new THREE.Mesh(middleLayer, middleMaterial);
+            middleCake.position.y = 2;
+            cakeGroup.add(middleCake);
+            
+            // Camada superior
+            const topLayer = new THREE.CylinderGeometry(3, 3, 2, 32);
+            const topMaterial = new THREE.MeshPhongMaterial({ color: 0xffcccb });
+            const topCake = new THREE.Mesh(topLayer, topMaterial);
+            topCake.position.y = 4;
+            cakeGroup.add(topCake);
+            
+            addFrosting(cakeGroup);
+            addCandles(cakeGroup);
+            
+            scene.add(cakeGroup);
+            cake = cakeGroup;
+            camera.position.z = 15;
+            camera.position.y = 5;
+            
+            animate();
+            
+            // Eventos de clique
+            let clickCount = 0;
+            let clickTimer;
+            
+            renderer.domElement.addEventListener("click", function() {
+                clickCount++;
+                
+                if (clickCount === 1) {
+                    clickTimer = setTimeout(function() {
+                        // Clique único - acender velas
+                        if (!candlesLit) {
+                            lightCandles();
+                        }
+                        clickCount = 0;
+                    }, 300);
+                } else if (clickCount === 2) {
+                    clearTimeout(clickTimer);
+                    // Duplo clique - soprar velas
+                    if (candlesLit && !cakeClicked) {
+                        blowOutCandles();
+                    }
+                    clickCount = 0;
+                }
+            });
+        }
+
+        function addFrosting(cakeGroup) {
+            // Glacê inferior
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2;
+                const x = Math.cos(angle) * 5;
+                const z = Math.sin(angle) * 5;
+                const frosting = new THREE.SphereGeometry(0.5, 8, 8);
+                const frostingMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff });
+                const frostingMesh = new THREE.Mesh(frosting, frostingMaterial);
+                frostingMesh.position.set(x, 0.8, z);
+                cakeGroup.add(frostingMesh);
+            }
+            
+            // Glacê do meio
+            for (let i = 0; i < 10; i++) {
+                const angle = (i / 10) * Math.PI * 2;
+                const x = Math.cos(angle) * 4;
+                const z = Math.sin(angle) * 4;
+                const frosting = new THREE.SphereGeometry(0.4, 8, 8);
+                const frostingMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff });
+                const frostingMesh = new THREE.Mesh(frosting, frostingMaterial);
+                frostingMesh.position.set(x, 2.8, z);
+                cakeGroup.add(frostingMesh);
+            }
+            
+            // Glacê superior
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const x = Math.cos(angle) * 3;
+                const z = Math.sin(angle) * 3;
+                const frosting = new THREE.SphereGeometry(0.3, 8, 8);
+                const frostingMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff });
+                const frostingMesh = new THREE.Mesh(frosting, frostingMaterial);
+                frostingMesh.position.set(x, 4.8, z);
+                cakeGroup.add(frostingMesh);
+            }
+        }
+
+        function addCandles(cakeGroup) {
+            const positions = [
+                { x: 0, y: 5.5, z: 0 },    // Centro
+                { x: 1.5, y: 5.5, z: 0 },  // Direita
+                { x: -1.5, y: 5.5, z: 0 }, // Esquerda
+                { x: 0, y: 5.5, z: 1.5 },  // Frente
+                { x: 0, y: 5.5, z: -1.5 }  // Trás
+            ];
+            
+            positions.forEach((pos, index) => {
+                // Vela
+                const candleGeometry = new THREE.CylinderGeometry(0.1, 0.1, 1, 16);
+                const candleMaterial = new THREE.MeshPhongMaterial({ color: 0xf5deb3 });
+                const candle = new THREE.Mesh(candleGeometry, candleMaterial);
+                candle.position.set(pos.x, pos.y, pos.z);
+                cakeGroup.add(candle);
+                candles.push(candle);
+                
+                // Luz da vela (inicialmente apagada)
+                const candleLight = new THREE.PointLight(0xffcc00, 0, 3);
+                candleLight.position.set(pos.x, pos.y + 0.7, pos.z);
+                cakeGroup.add(candleLight);
+                candleLights.push(candleLight);
+                
+                // Chama (inicialmente invisível)
+                const flameGeometry = new THREE.ConeGeometry(0.15, 0.4, 16);
+                const flameMaterial = new THREE.MeshPhongMaterial({
+                    color: 0xff9900,
+                    emissive: 0xff6600,
+                    transparent: true,
+                    opacity: 0
+                });
+                const flame = new THREE.Mesh(flameGeometry, flameMaterial);
+                flame.position.set(pos.x, pos.y + 0.7, pos.z);
+                cakeGroup.add(flame);
+                flames.push(flame);
+            });
+        }
+
+        function lightCandles() {
+            candlesLit = true;
+            document.getElementById("instructions").style.display = "none";
+            document.getElementById("double-click-instruction").style.display = "block";
+            
+            // Acender cada vela com um pequeno delay
+            candleLights.forEach((light, index) => {
+                setTimeout(() => {
+                    light.intensity = 1;
+                    flames[index].material.opacity = 0.9;
+                }, index * 200);
+            });
+        }
+
+        function blowOutCandles() {
+            cakeClicked = true;
+            document.getElementById("double-click-instruction").style.display = "none";
+            
+            // Apagar cada vela com efeito
+            candleLights.forEach((light, index) => {
+                setTimeout(() => {
+                    light.intensity = 0;
+                    flames[index].material.opacity = 0;
+                    // Pequena animação ao apagar
+                    flames[index].scale.y = 1.5;
+                    setTimeout(() => {
+                        flames[index].scale.y = 1;
+                    }, 100);
+                }, index * 100);
+            });
+            
+            // Mostrar confetes
+            document.getElementById("confetti-canvas").style.display = "block";
+            createConfetti();
+            
+            // Criar balões caindo
+            createFallingBalloons();
+            
+            // Mostrar carta após um delay
+            setTimeout(() => {
+                document.getElementById("cake-canvas").style.transform = "translate(-40%, 0) scale(0.5)";
+                document.getElementById("letter").style.right = "10%";
+            }, 1000);
+        }
+
+        function createFallingBalloons() {
+            const balloonColors = [
+                '#ff4081', '#ff9e80', '#ffff8d', '#b9f6ca', 
+                '#80d8ff', '#8c9eff', '#ea80fc', '#ff9800',
+                '#e91e63', '#9c27b0', '#673ab7', '#3f51b5'
+            ];
+            
+            // Criar balões caindo
+            for (let i = 0; i < 25; i++) {
+                setTimeout(() => {
+                    const balloon = document.createElement('div');
+                    balloon.className = 'falling-balloon';
+                    
+                    // Posição aleatória no topo
+                    balloon.style.left = Math.random() * 100 + 'vw';
+                    
+                    // Cor aleatória
+                    balloon.style.background = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+                    
+                    // Tamanho aleatório
+                    const size = Math.random() * 30 + 40;
+                    balloon.style.width = size + 'px';
+                    balloon.style.height = size * 1.2 + 'px';
+                    
+                    // Duração aleatória da animação
+                    balloon.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                    
+                    document.body.appendChild(balloon);
+                    
+                    // Remover balão após animação
+                    setTimeout(() => {
+                        if (balloon.parentNode) {
+                            balloon.parentNode.removeChild(balloon);
+                        }
+                    }, 6000);
+                }, i * 200);
+            }
+            
+            // Criar balões subindo (opcional)
+            createRisingBalloons();
+        }
+
+        function createRisingBalloons() {
+            const balloonColors = [
+                '#ff4081', '#ff9e80', '#ffff8d', '#b9f6ca', 
+                '#80d8ff', '#8c9eff', '#ea80fc', '#ff9800'
+            ];
+            
+            for (let i = 0; i < 15; i++) {
+                setTimeout(() => {
+                    const balloon = document.createElement('div');
+                    balloon.className = 'balloon';
+                    
+                    // Posição aleatória na parte inferior
+                    balloon.style.left = Math.random() * 100 + 'vw';
+                    
+                    // Cor aleatória
+                    balloon.style.background = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+                    
+                    // Tamanho aleatório
+                    const size = Math.random() * 20 + 40;
+                    balloon.style.width = size + 'px';
+                    balloon.style.height = size * 1.2 + 'px';
+                    
+                    // Duração aleatória da animação
+                    balloon.style.animationDuration = (Math.random() * 5 + 8) + 's';
+                    
+                    document.body.appendChild(balloon);
+                    
+                    // Remover balão após animação
+                    setTimeout(() => {
+                        if (balloon.parentNode) {
+                            balloon.parentNode.removeChild(balloon);
+                        }
+                    }, 9000);
+                }, i * 300);
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Animar chamas se as velas estiverem acesas
+            if (candlesLit && !cakeClicked) {
+                flames.forEach((flame, index) => {
+                    flame.rotation.y += 0.05;
+                    flame.position.y += Math.sin(Date.now() * 0.01 + index) * 0.01;
+                });
+            }
+            
+            // Girar bolo após soprar velas
+            if (cakeClicked) {
+                cake.rotation.y += 0.01;
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        function createConfetti() {
+            const canvas = document.getElementById("confetti-canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const confettiCount = 200;
+            const confettiColors = [
+                "#ff4081", "#ff9e80", "#ffff8d", "#b9f6ca", 
+                "#80d8ff", "#8c9eff", "#ea80fc"
+            ];
+            
+            const confetti = [];
+            
+            for (let i = 0; i < confettiCount; i++) {
+                confetti.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height * 2 - canvas.height,
+                    size: Math.random() * 5 + 5,
+                    color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                    speed: Math.random() * 3 + 2,
+                    angle: Math.random() * 360,
+                    rotation: 0,
+                    rotationSpeed: Math.random() * 10 - 5
+                });
+            }
+
+            function drawConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let stillActive = false;
+                
+                confetti.forEach((c) => {
+                    if (c.y < canvas.height) {
+                        stillActive = true;
+                        ctx.save();
+                        ctx.translate(c.x, c.y);
+                        ctx.rotate((c.rotation * Math.PI) / 180);
+                        ctx.fillStyle = c.color;
+                        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size);
+                        ctx.restore();
+                        
+                        c.y += c.speed;
+                        c.rotation += c.rotationSpeed;
+                    }
+                });
+                
+                if (stillActive) {
+                    requestAnimationFrame(drawConfetti);
+                } else {
+                    canvas.style.display = "none";
+                }
+            }
+            
+            drawConfetti();
+        }
+
+        // Event Listeners
+        window.addEventListener("resize", () => {
+            if (camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        window.onload = function () {
+            initCake();
+        };
+    </script>
+</body>
+</html>
